@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>বাপের আকাশ 3D — হেলিকপ্টার গেম</title>
+<title>শেষ ফ্লাইট: পালানোর হেলিকপ্টার — ব্যঙ্গাত্মক গেম</title>
 <style>
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{margin:0;height:100%;overflow:hidden;background:#79bfe6;font-family:"Noto Sans Bengali","Hind Siliguri",system-ui,sans-serif}
@@ -37,6 +37,9 @@
   #cameraBtn{position:fixed;left:16px;bottom:18px;z-index:6;display:none;font-size:15px;padding:12px 16px}
   #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:7;background:rgba(0,0,0,.75);color:#fff;padding:9px 16px;border-radius:99px;font-weight:800;opacity:0;transition:.25s;pointer-events:none;white-space:nowrap}
   #loading{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;background:#79bfe6;color:#123047;font-size:24px;font-weight:900}
+  #internetBar{background:linear-gradient(90deg,#118ab2,#7bf1a8)}
+  #speech{position:fixed;left:50%;top:19%;transform:translateX(-50%) rotate(-2deg);z-index:7;background:#fff;color:#173042;border:3px solid #173042;border-radius:18px;padding:10px 18px;font-size:clamp(17px,3.4vw,26px);font-weight:1000;opacity:0;transition:.25s;pointer-events:none;white-space:nowrap;box-shadow:0 8px 24px rgba(0,0,0,.3)}
+  #blackout{position:fixed;inset:0;z-index:4;background:#020608;opacity:0;pointer-events:none;transition:opacity .4s}
   @media(max-width:640px){.hideMobile{display:none}.card{padding:7px 9px}.meters{min-width:34vw}}
 </style>
 </head>
@@ -45,10 +48,11 @@
 <div id="scene"></div>
 
 <div class="hud">
-  <div class="card"><div class="label">জাতীয় ক্ষতি</div><div class="value" id="loss">৳০</div><div class="label" id="combo">উল্টো আকাশে দ্বিগুণ বোনাস!</div></div>
+  <div class="card"><div class="label">প্রকল্পের খরচ বেড়েছে</div><div class="value" id="loss">৳০</div><div class="label" id="combo">স্যুটকেস তুলুন, ক্যামেরা এড়ান!</div></div>
   <div class="card meters">
-    <div class="label">জনতার রাগ</div><div class="meter"><i id="angerBar"></i></div>
+    <div class="label">গণঅভ্যুত্থান মিটার</div><div class="meter"><i id="angerBar"></i></div>
     <div class="label">জ্বালানি</div><div class="meter"><i id="fuelBar"></i></div>
+    <div class="label">ইন্টারনেট</div><div class="meter"><i id="internetBar"></i></div>
     <div class="label">হেলিকপ্টারের অবস্থা</div><div class="meter"><i id="healthBar"></i></div>
   </div>
   <div class="card hideMobile"><div class="label">গতি / উচ্চতা</div><div class="value"><span id="speed">০</span> কিমি</div><div class="label" id="altitude">মাঝারি উচ্চতা</div></div>
@@ -57,20 +61,22 @@
 <button id="cameraBtn">🎥 ক্যামেরা</button>
 <button id="hornBtn">📣<br>হর্ন</button>
 <div id="toast"></div>
+<div id="speech"></div>
+<div id="blackout"></div>
 
 <section class="overlay" id="startScreen">
   <div class="panel">
-    <span class="kicker">আসল থ্রিডি • থ্রি-জেএস</span>
-    <h1>বাপের আকাশ 3D</h1>
-    <div class="sub">রাস্তা বাদ। এবার আকাশটাও কি আপনার বাপের?</div>
+    <span class="kicker">রাজনৈতিক ব্যঙ্গ • আসল থ্রিডি</span>
+    <h1>শেষ ফ্লাইট</h1>
+    <div class="sub">পালানোর হেলিকপ্টার — নিচে জনতার ঢল, ওপরে আপনি!</div>
     <div class="rules">
-      <div class="rule">🚁 <b>চালান:</b> তীর চিহ্ন / WASD, অথবা আঙুল টেনে হেলিকপ্টার সরান।</div>
-      <div class="rule">💥 <b>ক্ষতি বাড়ান:</b> নিচু হয়ে রিকশা, সিএনজি, গাড়ি ও বিলবোর্ডে ধাক্কা দিন।</div>
-      <div class="rule">🚌 <b>সাবধান:</b> বাস-ট্রাকে লাগলেই বড় বিপদ। উঁচুতে ড্রোন আর পাখি আছে।</div>
-      <div class="rule">🎥 <b>ক্যামেরা:</b> C চাপলে পেছনের, পাশের ও চালকের আসনের দৃশ্য বদলাবে।</div>
+      <div class="rule">🚁 <b>চালান:</b> তীর চিহ্ন / WASD, অথবা আঙুল টেনে হেলিকপ্টার সরান। যাত্রী একজনই — কার্টুন হাসিনা।</div>
+      <div class="rule">🧳 <b>মালামাল তুলুন:</b> স্যুটকেস, গোপন ফাইল আর সিদ্ধ ডিম। বেশি স্যুটকেস মানেই ভারী হেলিকপ্টার!</div>
+      <div class="rule">📺 <b>সাবধান:</b> সংবাদমাধ্যমের ক্যামেরা, কঠিন প্রশ্ন আর ব্যালট বাক্স এড়িয়ে চলুন।</div>
+      <div class="rule">🌐 <b>ঝামেলা:</b> মাঝে মাঝে ইন্টারনেট বন্ধ আর কারফিউ আসবে। C চাপলে ক্যামেরা বদলাবে।</div>
     </div>
     <button id="startBtn">আকাশে উঠুন</button>
-    <div class="small">স্পেস = হর্ন • C = ক্যামেরা • P = বিরতি • M = শব্দ বন্ধ/চালু<br>এটি একটি মৌলিক ব্যঙ্গাত্মক গেম। বাস্তব আকাশে এমন কিছু করবেন না।</div>
+    <div class="small">স্পেস = হর্ন • C = ক্যামেরা • P = বিরতি • M = শব্দ বন্ধ/চালু<br>এটি একটি ব্যঙ্গাত্মক কল্পকাহিনি; সব চরিত্র কার্টুন। বাস্তব আকাশে এমন কিছু করবেন না।</div>
   </div>
 </section>
 
@@ -81,8 +87,8 @@
     <div class="headline" id="headline">আকাশে হেলিকপ্টারের তাণ্ডব!</div>
     <p id="report"></p>
     <div class="stats">
-      <div>জাতীয় ক্ষতি <b id="finalLoss"></b></div>
-      <div>ধাক্কা <b id="finalHits"></b></div>
+      <div>প্রকল্পের খরচ <b id="finalLoss"></b></div>
+      <div>ধাক্কা ও মালামাল <b id="finalHits"></b></div>
       <div>সর্বোচ্চ গতি <b id="finalSpeed"></b></div>
       <div>সেরা ক্ষতি <b id="bestLoss"></b></div>
     </div>

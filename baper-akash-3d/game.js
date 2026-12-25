@@ -6,8 +6,9 @@ const clamp = (v,a,b)=>Math.max(a,Math.min(b,v));
 const rand = (a,b)=>a+Math.random()*(b-a);
 const choice = arr=>arr[Math.floor(Math.random()*arr.length)];
 const COLORS=[0xef476f,0xffd166,0x06d6a0,0x118ab2,0xf78c6b,0x9b5de5,0x00bbf9,0xfee440,0xff8c1a,0x2ec4b6];
-const LANDMARKS=['শাহবাগ','কারওয়ান বাজার','মেট্রো রেল','শহীদ মিনার','মহাখালী','মিরপুর','গুলিস্তান','ফার্মগেট'];
-const SIGN_TEXTS=['ঢাকা','উল্টো পথ?','হর্ন দিন','চা-পয়সা','আকাশ ভাড়া','নো পার্কিং','জাতীয় ক্ষতি','হেলিকপ্টার স্ট্যান্ড'];
+const LANDMARKS=['গণভবন','শাহবাগ','সংসদ ভবন','বিমানবন্দর','কারওয়ান বাজার','মেট্রো রেল','সীমান্ত →','ঢাকা'];
+const SIGN_TEXTS=['উন্নয়নের জোয়ার','খেলা হবে','মেগা প্রকল্প','রিপোর্ট ঈদের পর','কম তেলে রান্না','তদন্ত কমিটি','ভোট ৯৯%','ডিম সিদ্ধ করে খান'];
+const DIALOGUES=['খেলা হবে!','আরেকটা মেগা প্রকল্প নাও!','তদন্ত কমিটি গঠন করা হয়েছে!','রিপোর্ট আসবে ঈদের পর!','কম তেলে রান্না করো!','স্যুটকেসটা ফেলো না!','ইন্টারনেট বন্ধ করে দাও!','উন্নয়নের জোয়ার দেখো!'];
 
 /* ---------- renderer / scene ---------- */
 const renderer = new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
@@ -203,6 +204,16 @@ const heli=new THREE.Group();
   glass.position.set(0,.28,-1.55); glass.scale.set(.92,.88,1.05); glass.castShadow=true; heli.add(glass);
   sph(heli,.42,0,.45,-1.75,0x8a5a3b);                       // pilot head
   box(heli,.72,.85,.5,0,-.25,-1.7,0x173042);                // pilot body
+  // cartoon passenger: sari, hair bun, glasses
+  cyl(heli,.34,.58,1.05,.72,-.15,.95,0x0e7c86,14);
+  sph(heli,.38,.72,.62,.95,0xd9a077);
+  sph(heli,.4,.72,.78,1.08,0x2b2b2b,1,.72,1);
+  sph(heli,.2,.72,.95,1.32,0x2b2b2b);
+  [-.16,.16].forEach(dx=>{
+    const lens=new THREE.Mesh(new THREE.TorusGeometry(.13,.025,8,20),mat(0x173042,.4));
+    lens.position.set(.72+dx,.66,.58); heli.add(lens);
+  });
+  const drape=box(heli,.16,1.0,.5,.48,.05,.72,0xffd23f,.7); drape.rotation.z=.5;
   const flag=new THREE.Mesh(new THREE.CircleGeometry(.62,28),mat(0xd92323,.5));
   flag.position.set(1.58,.05,.55); flag.rotation.y=Math.PI/2; heli.add(flag);
   const flag2=flag.clone(); flag2.position.x=-1.58; flag2.rotation.y=-Math.PI/2; heli.add(flag2);
@@ -333,9 +344,62 @@ function makeTea(){
   ring.rotation.x=Math.PI/2; ring.position.y=-.75; g.add(ring); g.userData.ring=ring;
   return g;
 }
+function makeSuitcase(){
+  const g=new THREE.Group();
+  box(g,1.5,1.05,.55,0,0,0,0x8a5a2b,.55);
+  box(g,.18,1.08,.58,-.45,0,0,0x5b3a17);box(g,.18,1.08,.58,.45,0,0,0x5b3a17);
+  const handle=new THREE.Mesh(new THREE.TorusGeometry(.34,.07,8,20),mat(0x3c2a12,.5));
+  handle.position.y=.68;g.add(handle);
+  box(g,.55,.34,.06,0,0,.31,0xffd23f,.5);
+  return g;
+}
+function makeFile(){
+  const g=new THREE.Group();
+  box(g,1.05,1.4,.16,0,0,0,0xf7f1dc,.8);
+  box(g,.8,.3,.05,0,.38,.1,0xd92323,.6);
+  box(g,.8,.12,.05,0,-.05,.1,0x8a94a0,.8);
+  box(g,.8,.12,.05,0,-.32,.1,0x8a94a0,.8);
+  return g;
+}
+function makeEgg(){
+  const g=new THREE.Group();
+  sph(g,.55,0,0,0,0xffffff,.85,1.15,.85,.35);
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(.95,.08,10,32),new THREE.MeshBasicMaterial({color:0xffb020}));
+  ring.rotation.x=Math.PI/2;ring.position.y=-.8;g.add(ring);g.userData.ring=ring;
+  return g;
+}
+function makeScissors(){
+  const g=new THREE.Group();
+  [-1,1].forEach(s=>{
+    const blade=box(g,.14,1.5,.05,s*.22,.45,0,0xd7dee6,.25);blade.rotation.z=s*.32;
+    const grip=new THREE.Mesh(new THREE.TorusGeometry(.3,.08,8,20),mat(0xd92323,.5));
+    grip.position.set(s*.48,-.55,0);g.add(grip);
+  });
+  sph(g,.13,0,.05,.06,0xffd23f);
+  return g;
+}
+function makeBallot(){
+  const g=new THREE.Group();
+  box(g,1.5,1.25,1.1,0,0,0,0xe8f4ea,.6);
+  box(g,.95,.14,.3,0,.66,0,0x173042,.5);
+  const label=new THREE.Mesh(new THREE.PlaneGeometry(1.35,.72),
+    new THREE.MeshStandardMaterial({map:textTexture('ভোট ৯৯%','#087f5b'),roughness:.6}));
+  label.position.z=.57;g.add(label);
+  return g;
+}
+function makeQuestion(){
+  const g=new THREE.Group();
+  const board=new THREE.Mesh(new THREE.PlaneGeometry(1.7,1.7),
+    new THREE.MeshStandardMaterial({map:textTexture('?','#d92323'),side:THREE.DoubleSide,roughness:.6}));
+  board.castShadow=true;g.add(board);
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(1.25,.07,8,36),new THREE.MeshBasicMaterial({color:0xff3040}));
+  g.add(ring);g.userData.ring=ring;
+  return g;
+}
 const FACTORIES={rickshaw:makeRickshaw,cng:makeCng,car:makeCar,bus:()=>makeBusTruck('bus'),
   truck:()=>makeBusTruck('truck'),billboard:makeBillboard,drone:makeDrone,bird:makeBird,
-  fuel:makeFuel,tea:makeTea};
+  fuel:makeFuel,tea:makeTea,suitcase:makeSuitcase,file:makeFile,egg:makeEgg,
+  scissors:makeScissors,ballot:makeBallot,question:makeQuestion};
 
 /* ---------- particles & floaters ---------- */
 const particles=[];
@@ -394,19 +458,24 @@ function toast(msg){
   const t=$('toast');t.textContent=msg;t.style.opacity=1;
   clearTimeout(t._h);t._h=setTimeout(()=>t.style.opacity=0,1400);
 }
+function speech(msg){
+  const s=$('speech');s.textContent='“'+msg+'”';s.style.opacity=1;
+  clearTimeout(s._h);s._h=setTimeout(()=>s.style.opacity=0,2100);
+}
 function horn(){
   ensureAudio();tone(392,.28,'square',.05);setTimeout(()=>tone(494,.34,'square',.05),90);
-  toast(choice(['পোঁওওও!','হর্ন দিলেই আকাশ ফাঁকা?','খাইছি তোরে!','সানডে-মানডে ক্লোজ!']));
+  toast(choice(['পোঁওওও!','হর্ন দিলেই আকাশ ফাঁকা?','খেলা হবে!','সানডে-মানডে ক্লোজ!']));
 }
 
 /* ---------- game state ---------- */
-let state='menu',time=0,shake=0,cameraMode=0,spawnTimer=1;
+let state='menu',time=0,shake=0,cameraMode=0,spawnTimer=1,speechTimer=4;
 let player,entities=[];
 const keys={}; let pointer=null;
 
 function reset(){
   player={x:0,y:6.4,vx:0,vy:0,loss:0,hits:0,anger:0,fuel:100,health:100,
-          speed:46,maxSpeed:46,invuln:0,fallVy:0};
+          speed:46,maxSpeed:46,invuln:0,fallVy:0,loot:0,weight:0,internet:100,
+          blackout:0,nextBlackout:16,curfew:0,nextCurfew:24};
   entities.forEach(e=>scene.remove(e.obj)); entities=[];
   for(let i=0;i<12;i++)spawnEntity(rand(-190,-35));
   heli.rotation.set(0,0,0);
@@ -414,14 +483,16 @@ function reset(){
 }
 function spawnEntity(z=-185){
   const roll=Math.random(); let type='car';
-  if(roll<.20)type='rickshaw'; else if(roll<.36)type='cng'; else if(roll<.55)type='car';
-  else if(roll<.66)type='billboard'; else if(roll<.76)type=choice(['bus','truck']);
-  else if(roll<.84)type=choice(['drone','bird']); else if(roll<.92)type='fuel'; else type='tea';
+  if(roll<.13)type='rickshaw'; else if(roll<.24)type='cng'; else if(roll<.38)type='car';
+  else if(roll<.47)type='billboard'; else if(roll<.54)type=choice(['bus','truck']);
+  else if(roll<.62)type=choice(['drone','question']); else if(roll<.72)type='suitcase';
+  else if(roll<.80)type='file'; else if(roll<.86)type='egg'; else if(roll<.91)type='ballot';
+  else if(roll<.96)type='fuel'; else type=choice(['tea','scissors']);
   const obj=FACTORIES[type]();
   const lane=choice([-6.8,-3.4,0,3.4,6.8])+rand(-.5,.5);
   let y=0;
   if(type==='drone'||type==='bird')y=rand(10.6,12.4);
-  else if(type==='fuel')y=rand(4.2,9.2);
+  else if(['fuel','suitcase','file','egg','scissors','ballot','question'].includes(type))y=rand(3.4,9.4);
   else if(type==='tea')y=3.1;
   obj.position.set(lane,y,z);
   if(['rickshaw','cng','car','bus','truck'].includes(type))
@@ -434,9 +505,10 @@ function updateHud(){
   $('speed').textContent=bn(player.speed);
   $('angerBar').style.width=clamp(player.anger,0,100)+'%';
   $('fuelBar').style.width=clamp(player.fuel,0,100)+'%';
+  $('internetBar').style.width=clamp(player.internet,0,100)+'%';
   $('healthBar').style.width=clamp(player.health,0,100)+'%';
   $('altitude').textContent=player.y<4.4?'নিচু — ধাক্কার এলাকা':player.y>9.3?'উঁচু — ড্রোন সাবধান':'মাঝারি উচ্চতা';
-  $('combo').textContent=player.x<-3.4?'🔥 উল্টো আকাশ: ক্ষতি দ্বিগুণ!':'উল্টো আকাশে দ্বিগুণ বোনাস!';
+  $('combo').textContent=player.weight>=5?'🧳 হেলিকপ্টার ভারী! গতি কমছে':'🧳 মালামাল: '+bn(player.loot)+'টি';
 }
 
 function checkCollision(e){
@@ -447,11 +519,29 @@ function checkCollision(e){
   else if(['bus','truck'].includes(e.type))hit=y<6.0;
   else if(e.type==='billboard')hit=y>3.4&&y<10.6;
   else if(['drone','bird'].includes(e.type))hit=Math.abs(y-e.y)<2.1;
-  else if(e.type==='fuel')hit=Math.abs(y-e.y)<2.4;
+  else if(['fuel','suitcase','file','egg','scissors','ballot','question'].includes(e.type))hit=Math.abs(y-e.y)<2.4;
   else if(e.type==='tea')hit=y<5.2;
   if(!hit)return;
   e.hit=true;
   const at=new THREE.Vector3(player.x,player.y,0);
+  if(e.type==='suitcase'||e.type==='file'||e.type==='egg'||e.type==='scissors'){
+    e.dead=true;e.vy=7;
+    if(e.type==='suitcase'){player.loot++;player.weight=Math.min(8,player.weight+1);player.loss+=25000;
+      addFloater(at,'🧳 স্যুটকেস +৳২৫,০০০','#8a4b00');speech('স্যুটকেসটা ফেলো না!');}
+    if(e.type==='file'){player.loot++;player.loss+=40000;
+      addFloater(at,'📁 গোপন ফাইল +৳৪০,০০০','#173042');}
+    if(e.type==='egg'){player.fuel=clamp(player.fuel+22,0,100);player.health=clamp(player.health+6,0,100);
+      addFloater(at,'🥚 সিদ্ধ ডিমে শক্তি!','#b5651d');speech('ডিম সিদ্ধ করে ফ্রিজে রাখো!');}
+    if(e.type==='scissors'){player.invuln=Math.max(player.invuln,5);
+      addFloater(at,'🎀 উদ্বোধনী ঢাল!','#c40000');speech('আরেকটা মেগা প্রকল্প নাও!');}
+    tone(740,.16,'sine',.09,260);burst(at,0xffd23f,18,6);return;
+  }
+  if(e.type==='question'){
+    e.dead=true;e.vx=rand(-8,8);e.vy=6;shake=.45;
+    if(player.invuln<=0){player.health-=5;player.anger+=14;player.invuln=.6;}
+    addFloater(at,'❓ কঠিন প্রশ্ন!','#c40000');speech('তদন্ত কমিটি গঠন করা হয়েছে!');
+    noiseSfx(.2,.14);return;
+  }
   if(e.type==='fuel'){
     e.dead=true;e.vy=7;player.fuel=clamp(player.fuel+34,0,100);
     addFloater(at,'+ জ্বালানি','#087f3f');tone(660,.16,'sine',.09,330);burst(at,0x35d07f,18,6);return;
@@ -461,7 +551,7 @@ function checkCollision(e){
     addFloater(at,'চা-পয়সায় রাগ কমল','#8a4b00');tone(523,.18,'triangle',.09,180);burst(at,0xffb020,18,6);return;
   }
   if(player.invuln>0)return;
-  const values={rickshaw:6000,cng:9000,car:18000,billboard:30000,drone:12000,bird:4000,bus:50000,truck:65000};
+  const values={rickshaw:6000,cng:9000,car:18000,billboard:30000,drone:12000,bird:4000,bus:50000,truck:65000,ballot:99000};
   const wrongSide=player.x<-3.4;
   const gain=(values[e.type]||5000)*(wrongSide?2:1);
   player.loss+=gain;player.hits++;
@@ -476,7 +566,9 @@ function checkCollision(e){
     player.health-=7;player.anger+=5;player.invuln=.7;
   }else{
     player.health-=e.type==='billboard'?10:6;
-    player.anger+=e.type==='billboard'?13:9;
+    player.anger+=e.type==='billboard'?13:e.type==='drone'?20:e.type==='ballot'?18:9;
+    if(e.type==='drone')toast('📺 সরাসরি সম্প্রচার হচ্ছে!');
+    if(e.type==='ballot')speech('খেলা হবে!');
     player.invuln=.55;
   }
 }
@@ -484,7 +576,8 @@ function checkCollision(e){
 function update(dt){
   time+=dt;
   const playing=state==='playing';
-  const worldSpeed=playing?14+player.speed*.30:(state==='menu'?11:4);
+  let worldSpeed=playing?14+player.speed*.30:(state==='menu'?11:4);
+  if(playing&&player.curfew>0)worldSpeed*=.45;
   roadTex.offset.y+=worldSpeed*dt/8.25;
 
   for(const m of movers){
@@ -519,11 +612,22 @@ function update(dt){
     player.vx*=Math.pow(.012,dt);player.vy*=Math.pow(.012,dt);
     player.x=clamp(player.x+player.vx*dt,-8.2,8.2);
     player.y=clamp(player.y+player.vy*dt,2.2,13.2);
-    player.speed=Math.min(128,player.speed+dt*1.2);
+    player.speed=Math.min(128-player.weight*4.5,player.speed+dt*1.2);
     player.maxSpeed=Math.max(player.maxSpeed,player.speed);
     player.fuel-=dt*(1.5+player.speed/95);
-    player.anger=Math.max(0,player.anger-dt*1.1);
+    player.anger=clamp(player.anger+(player.curfew>0?dt*2.4:-dt*1.1),0,100);
     player.invuln=Math.max(0,player.invuln-dt);
+    speechTimer-=dt;
+    if(speechTimer<=0){speech(choice(DIALOGUES));speechTimer=rand(6,10);}
+    player.nextBlackout-=dt;player.nextCurfew-=dt;
+    if(player.nextBlackout<=0&&player.blackout<=0){player.blackout=3;player.nextBlackout=rand(16,24);
+      toast('🌐 ইন্টারনেট বন্ধ!');speech('ইন্টারনেট বন্ধ করে দাও!');}
+    if(player.blackout>0){player.blackout-=dt;player.internet=0;}
+    else player.internet=Math.min(100,player.internet+dt*45);
+    $('blackout').style.opacity=player.blackout>0?.84:0;
+    if(player.nextCurfew<=0&&player.curfew<=0){player.curfew=4;player.nextCurfew=rand(22,30);
+      toast('🚧 কারফিউ! যানবাহন থেমেছে, জনতা থামেনি');}
+    if(player.curfew>0)player.curfew-=dt;
     shake=Math.max(0,shake-dt*2.6);
 
     spawnTimer-=dt;
@@ -552,7 +656,7 @@ function update(dt){
       e.obj.position.y=e.y+Math.sin(e.wob*.8)*.5;
       (e.obj.userData.wings||[]).forEach((w,i)=>w.rotation.z=(i?1:-1)*Math.sin(e.wob*2.2)*.65);
     }
-    if(e.type==='fuel'||e.type==='tea'){
+    if(['fuel','tea','suitcase','file','egg','scissors','ballot','question'].includes(e.type)){
       e.obj.rotation.y+=dt*2.4;
       e.obj.position.y=e.y+Math.sin(e.wob)*.35;
       if(e.obj.userData.ring)e.obj.userData.ring.rotation.z+=dt*3;
@@ -632,7 +736,7 @@ function start(){
   ensureAudio();reset();state='playing';
   $('startScreen').style.display='none';$('gameOver').style.display='none';
   $('hornBtn').style.display='block';$('cameraBtn').style.display='block';
-  toast('নিচু হয়ে ধাক্কা দিন, বাস-ট্রাক এড়িয়ে চলুন!');
+  toast('স্যুটকেস তুলুন, ক্যামেরা আর কঠিন প্রশ্ন এড়ান!');speech('খেলা হবে!');
 }
 function endGame(reason){
   if(state!=='playing')return;
@@ -644,14 +748,14 @@ function endGame(reason){
   localStorage.setItem('baperAkash3dBest',best);
   $('headline').textContent={
     fuel:'জ্বালানি শেষ, হেলিকপ্টার মাঠে নামল!',
-    crash:'আকাশের রাজা অবশেষে মাটিতে!',
-    crowd:'জনতার রাগে হেলিকপ্টার পালাল!'}[reason];
+    crash:'হেলিকপ্টার গেল, প্রশ্ন রয়ে গেল!',
+    crowd:'স্যুটকেসসহ অন্তর্ধান, কমিটি গঠিত!'}[reason];
   $('report').textContent={
     fuel:'প্রত্যক্ষদর্শীরা জানান, চালক জাতীয় ক্ষতি বাড়াতে এত ব্যস্ত ছিলেন যে জ্বালানির মিটার দেখার সময় পাননি।',
     crash:'ঢাকার আকাশে দীর্ঘ তাণ্ডবের পর হেলিকপ্টারটি ক্ষতিগ্রস্ত হয়ে জরুরি অবতরণ করে। চালক পায়ে হেঁটে ঘটনাস্থল ত্যাগ করেন।',
     crowd:'নিচে জড়ো হওয়া জনতা এতটাই ক্ষুব্ধ হয় যে চালক আকাশপথেই এলাকা ছাড়তে বাধ্য হন।'}[reason];
   $('finalLoss').textContent='৳'+bn(player.loss);
-  $('finalHits').textContent=bn(player.hits)+'টি';
+  $('finalHits').textContent=bn(player.hits)+'টি ধাক্কা, '+bn(player.loot)+'টি মালামাল';
   $('finalSpeed').textContent=bn(player.maxSpeed)+' কিমি/ঘণ্টা';
   $('bestLoss').textContent='৳'+bn(best);
   setTimeout(()=>$('gameOver').style.display='flex',1100);
@@ -666,7 +770,7 @@ $('restartBtn').onclick=start;
 $('hornBtn').onclick=e=>{e.stopPropagation();horn();};
 $('cameraBtn').onclick=e=>{e.stopPropagation();cycleCamera();};
 $('shareBtn').onclick=async()=>{
-  const text=`🚁 বাপের আকাশ 3D-তে আমি ৳${bn(player.loss)} জাতীয় ক্ষতি করেছি! ধাক্কা: ${bn(player.hits)}টি। আকাশটাও কি আপনার বাপের?`;
+  const text=`🚁 শেষ ফ্লাইটে আমি ${bn(player.loot)}টি মালামাল নিয়ে প্রকল্পের খরচ ৳${bn(player.loss)} বাড়িয়েছি! হেলিকপ্টার গেল, প্রশ্ন রয়ে গেল!`;
   try{await navigator.clipboard.writeText(text);toast('ফলাফল কপি হয়েছে!');}
   catch(e){prompt('ফলাফলটি কপি করুন:',text);}
 };
