@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>বাপের আকাশ 3D — হেলিকপ্টার গেম</title>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%;overflow:hidden;background:#79bfe6;font-family:"Noto Sans Bengali","Hind Siliguri",system-ui,sans-serif}
+  #scene{position:fixed;inset:0}
+  canvas{display:block;touch-action:none}
+  .hud{position:fixed;top:10px;left:10px;right:10px;display:flex;gap:8px;justify-content:space-between;pointer-events:none;z-index:5}
+  .card{background:rgba(8,24,36,.72);color:#fff;border:2px solid rgba(255,255,255,.35);border-radius:14px;padding:8px 12px;backdrop-filter:blur(5px);box-shadow:0 4px 18px rgba(0,0,0,.25)}
+  .label{font-size:12px;opacity:.88}.value{font-size:clamp(18px,3.4vw,30px);font-weight:900;line-height:1.05}
+  .meters{display:flex;flex-direction:column;gap:5px;min-width:min(230px,38vw)}
+  .meter{height:10px;background:rgba(255,255,255,.25);border-radius:99px;overflow:hidden}.meter>i{display:block;height:100%;width:100%;border-radius:99px;transition:width .15s}
+  #angerBar{background:linear-gradient(90deg,#ffb020,#ff3b30)}#fuelBar{background:linear-gradient(90deg,#19c37d,#b7f34a)}#healthBar{background:linear-gradient(90deg,#ff5f6d,#ffc371)}
+  .overlay{position:fixed;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;padding:16px;background:linear-gradient(rgba(4,30,45,.10),rgba(4,30,45,.45))}
+  .panel{width:min(690px,96vw);max-height:94vh;overflow:auto;background:#fff8df;border:4px solid #173042;border-radius:24px;padding:clamp(18px,4vw,36px);text-align:center;box-shadow:0 18px 60px rgba(0,0,0,.4)}
+  .kicker{display:inline-block;background:#d92323;color:#fff;font-weight:800;padding:5px 12px;border-radius:99px;transform:rotate(-2deg)}
+  h1{font-size:clamp(42px,10vw,80px);line-height:.95;margin:12px 0 4px;color:#123047;text-shadow:3px 3px 0 #ffd23f}
+  .sub{font-size:clamp(17px,3.5vw,24px);font-weight:700;color:#40566a}
+  .rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:20px 0;text-align:left}
+  .rule{background:#fff;border:2px solid #d8cfae;border-radius:14px;padding:11px;font-size:15px}
+  button{font:inherit;font-weight:900;border:0;border-radius:14px;padding:14px 24px;background:#ffcf2e;color:#173042;cursor:pointer;box-shadow:0 5px 0 #b57d00;font-size:20px}
+  button:active{transform:translateY(4px);box-shadow:0 1px 0 #b57d00}
+  button.secondary{background:#173042;color:#fff;box-shadow:0 5px 0 #050d14;font-size:16px;padding:11px 18px}
+  .small{font-size:13px;color:#687888;margin-top:14px}
+  #gameOver{display:none}
+  .paper{background:#f7f1dc;text-align:left;border-radius:6px}
+  .paperTop{display:flex;justify-content:space-between;border-bottom:4px double #222;padding-bottom:8px;font-size:13px}
+  .paperName{font-size:clamp(34px,8vw,58px);font-weight:1000;text-align:center;line-height:1;margin:8px 0}
+  .headline{font-size:clamp(26px,6vw,44px);font-weight:1000;line-height:1.15;border-top:2px solid #222;border-bottom:2px solid #222;padding:12px 0}
+  .stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:16px 0;font-size:17px}.stats b{float:right}
+  .buttons{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+  #hornBtn{position:fixed;right:16px;bottom:18px;z-index:6;width:82px;height:82px;border-radius:50%;font-size:15px;display:none}
+  #cameraBtn{position:fixed;left:16px;bottom:18px;z-index:6;display:none;font-size:15px;padding:12px 16px}
+  #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:7;background:rgba(0,0,0,.75);color:#fff;padding:9px 16px;border-radius:99px;font-weight:800;opacity:0;transition:.25s;pointer-events:none;white-space:nowrap}
+  #loading{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;background:#79bfe6;color:#123047;font-size:24px;font-weight:900}
+  @media(max-width:640px){.hideMobile{display:none}.card{padding:7px 9px}.meters{min-width:34vw}}
+</style>
+</head>
+<body>
+<div id="loading">ঢাকার আকাশ তৈরি হচ্ছে…</div>
+<div id="scene"></div>
+
+<div class="hud">
+  <div class="card"><div class="label">জাতীয় ক্ষতি</div><div class="value" id="loss">৳০</div><div class="label" id="combo">উল্টো আকাশে দ্বিগুণ বোনাস!</div></div>
+  <div class="card meters">
+    <div class="label">জনতার রাগ</div><div class="meter"><i id="angerBar"></i></div>
+    <div class="label">জ্বালানি</div><div class="meter"><i id="fuelBar"></i></div>
+    <div class="label">হেলিকপ্টারের অবস্থা</div><div class="meter"><i id="healthBar"></i></div>
+  </div>
+  <div class="card hideMobile"><div class="label">গতি / উচ্চতা</div><div class="value"><span id="speed">০</span> কিমি</div><div class="label" id="altitude">মাঝারি উচ্চতা</div></div>
+</div>
+
+<button id="cameraBtn">🎥 ক্যামেরা</button>
+<button id="hornBtn">📣<br>হর্ন</button>
+<div id="toast"></div>
+
+<section class="overlay" id="startScreen">
+  <div class="panel">
+    <span class="kicker">আসল থ্রিডি • থ্রি-জেএস</span>
+    <h1>বাপের আকাশ 3D</h1>
+    <div class="sub">রাস্তা বাদ। এবার আকাশটাও কি আপনার বাপের?</div>
+    <div class="rules">
+      <div class="rule">🚁 <b>চালান:</b> তীর চিহ্ন / WASD, অথবা আঙুল টেনে হেলিকপ্টার সরান।</div>
+      <div class="rule">💥 <b>ক্ষতি বাড়ান:</b> নিচু হয়ে রিকশা, সিএনজি, গাড়ি ও বিলবোর্ডে ধাক্কা দিন।</div>
+      <div class="rule">🚌 <b>সাবধান:</b> বাস-ট্রাকে লাগলেই বড় বিপদ। উঁচুতে ড্রোন আর পাখি আছে।</div>
+      <div class="rule">🎥 <b>ক্যামেরা:</b> C চাপলে পেছনের, পাশের ও চালকের আসনের দৃশ্য বদলাবে।</div>
+    </div>
+    <button id="startBtn">আকাশে উঠুন</button>
+    <div class="small">স্পেস = হর্ন • C = ক্যামেরা • P = বিরতি • M = শব্দ বন্ধ/চালু<br>এটি একটি মৌলিক ব্যঙ্গাত্মক গেম। বাস্তব আকাশে এমন কিছু করবেন না।</div>
+  </div>
+</section>
+
+<section class="overlay" id="gameOver">
+  <div class="panel paper">
+    <div class="paperTop"><span>ঢাকা, আজ</span><span>মূল্য: এক কাপ চা</span><span>বিশেষ সংখ্যা</span></div>
+    <div class="paperName">দৈনিক যানজট</div>
+    <div class="headline" id="headline">আকাশে হেলিকপ্টারের তাণ্ডব!</div>
+    <p id="report"></p>
+    <div class="stats">
+      <div>জাতীয় ক্ষতি <b id="finalLoss"></b></div>
+      <div>ধাক্কা <b id="finalHits"></b></div>
+      <div>সর্বোচ্চ গতি <b id="finalSpeed"></b></div>
+      <div>সেরা ক্ষতি <b id="bestLoss"></b></div>
+    </div>
+    <div class="buttons">
+      <button id="restartBtn">আবার উড়ুন</button>
+      <button class="secondary" id="shareBtn">ফলাফল কপি করুন</button>
+    </div>
+    <div class="small">ঘটনা তদন্তে তিন সদস্যের কমিটি গঠন করা হয়েছে। প্রতিবেদন যথারীতি পরে আসবে।</div>
+  </div>
+</section>
+
+<script src="lib/three.min.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
