@@ -9,7 +9,7 @@ const els={};let rafCb=null;const listeners={};
 const ctx={console,performance,Math,JSON,Number,String,Array,Object,Set,Map,Promise,
   innerWidth:1280,innerHeight:800,devicePixelRatio:1,
   localStorage:{_:{},getItem(k){return this._[k]||null},setItem(k,v){this._[k]=v}},
-  navigator:{clipboard:{writeText:async()=>{}}},
+  navigator:{clipboard:{writeText:async()=>{}}},location:{search:'?debug'},
   document:{getElementById:id=>els[id]||(els[id]=makeEl(id)),
     createElement:t=>makeEl(t),body:makeEl('body')},
   addEventListener:(ev,fn)=>{listeners[ev]=fn;},
@@ -28,6 +28,12 @@ listeners.keyup({code:'ArrowLeft'});
 listeners.keydown({code:'ArrowDown',preventDefault(){}});frames(1600);
 listeners.keydown({code:'KeyC',preventDefault(){}});
 listeners.keydown({code:'Space',preventDefault(){}});frames(600);
+// moon mode: ascend, enter moon, spawn moon entities
+els.restartBtn.onclick();ctx.__sheshFlight.startAscent();frames(450);
+const mode=ctx.__sheshFlight.player().spaceMode;
+frames(900);
+console.log('moon spaceMode:',mode);
+if(mode!==2)throw new Error('moon mode not reached');
 console.log('frames OK | score:',els.loss.textContent,'| combo:',els.combo.textContent,
   '| speech:',els.speech.textContent||'(none)','| blackout opacity:',els.blackout.style.opacity);
 console.log('ALL TESTS PASSED');

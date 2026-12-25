@@ -180,6 +180,40 @@ for(let i=0;i<16;i++){
   c.position.set(rand(-70,70),rand(30,48),rand(-260,30));
   scene.add(c); clouds.push(c);
 }
+// stars, moon surface and Earth (revealed in moon mode)
+const starGeo=new THREE.BufferGeometry();
+{
+  const pts=[];
+  for(let i=0;i<900;i++){
+    const a=rand(0,Math.PI*2),e=rand(-.15,1.35),r=320;
+    pts.push(Math.cos(a)*Math.cos(e)*r,Math.sin(e)*r,-Math.abs(Math.sin(a))*r-40);
+  }
+  starGeo.setAttribute('position',new THREE.Float32BufferAttribute(pts,3));
+}
+const stars=new THREE.Points(starGeo,new THREE.PointsMaterial({color:0xffffff,size:1.7,sizeAttenuation:false,transparent:true,opacity:0}));
+scene.add(stars);
+const moonGround=new THREE.Mesh(new THREE.CircleGeometry(260,48),
+  new THREE.MeshStandardMaterial({roughness:1,map:canvasTexture(512,512,(g,w,h)=>{
+    g.fillStyle='#9aa0a6';g.fillRect(0,0,w,h);
+    for(let i=0;i<2600;i++){g.fillStyle=Math.random()<.5?'rgba(255,255,255,.14)':'rgba(0,0,0,.14)';
+      g.fillRect(Math.random()*w,Math.random()*h,3,3);}
+    for(let i=0;i<46;i++){const x=Math.random()*w,y=Math.random()*h,r=rand(8,42);
+      g.fillStyle='rgba(70,76,84,.55)';g.beginPath();g.arc(x,y,r,0,7);g.fill();
+      g.strokeStyle='rgba(230,235,240,.5)';g.lineWidth=3;g.beginPath();g.arc(x,y,r,Math.PI,Math.PI*1.7);g.stroke();}
+  })}));
+moonGround.material.map.wrapS=moonGround.material.map.wrapT=THREE.RepeatWrapping;
+moonGround.material.map.repeat.set(10,10);
+moonGround.rotation.x=-Math.PI/2;moonGround.position.set(0,.09,-130);
+moonGround.receiveShadow=true;moonGround.visible=false;scene.add(moonGround);
+const earth=new THREE.Mesh(new THREE.SphereGeometry(19,36,24),
+  new THREE.MeshStandardMaterial({roughness:.7,map:canvasTexture(512,256,(g,w,h)=>{
+    g.fillStyle='#1b6fd1';g.fillRect(0,0,w,h);
+    g.fillStyle='#2ea36b';
+    for(let i=0;i<26;i++){g.beginPath();g.ellipse(Math.random()*w,rand(35,h-35),rand(22,74),rand(12,38),rand(0,3),0,7);g.fill();}
+    g.fillStyle='rgba(255,255,255,.75)';
+    for(let i=0;i<34;i++){g.beginPath();g.ellipse(Math.random()*w,Math.random()*h,rand(24,80),rand(5,13),0,0,7);g.fill();}
+  })}));
+earth.position.set(-52,46,-210);earth.visible=false;scene.add(earth);
 // crowd (appears as anger rises)
 const crowd=[];
 for(let i=0;i<36;i++){
@@ -396,10 +430,62 @@ function makeQuestion(){
   g.add(ring);g.userData.ring=ring;
   return g;
 }
+function makeMoonTicket(){
+  const g=new THREE.Group();
+  box(g,1.7,1.0,.1,0,0,0,0xffd23f,.35);
+  const label=new THREE.Mesh(new THREE.PlaneGeometry(1.55,.85),
+    new THREE.MeshStandardMaterial({map:textTexture('🌕 চাঁদ','#b57d00'),roughness:.5}));
+  label.position.z=.07;g.add(label);
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(1.25,.08,10,36),new THREE.MeshBasicMaterial({color:0xffd23f}));
+  g.add(ring);g.userData.ring=ring;
+  return g;
+}
+function makeMoonRock(){
+  const g=new THREE.Group();
+  const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(rand(1.1,1.9),0),mat(0x7d848c,1));
+  rock.position.y=1.0;rock.rotation.set(rand(0,3),rand(0,3),rand(0,3));
+  rock.castShadow=true;rock.receiveShadow=true;g.add(rock);
+  return g;
+}
+function makeMoonFlag(){
+  const g=new THREE.Group();
+  cyl(g,.07,.09,3.4,0,1.7,0,0xd7dee6,8);
+  const flag=new THREE.Mesh(new THREE.PlaneGeometry(1.9,1.15),
+    new THREE.MeshStandardMaterial({map:canvasTexture(256,160,(c,w,h)=>{
+      c.fillStyle='#087f5b';c.fillRect(0,0,w,h);
+      c.fillStyle='#d92323';c.beginPath();c.arc(w*.44,h/2,44,0,7);c.fill();
+    }),side:THREE.DoubleSide,roughness:.7}));
+  flag.position.set(.98,2.75,0);flag.castShadow=true;g.add(flag);
+  g.userData.flag=flag;
+  return g;
+}
+function makeSatellite(){
+  const g=new THREE.Group();
+  box(g,1.1,1.1,1.6,0,0,0,0xc8d2dc,.35);
+  [-1,1].forEach(s=>{box(g,2.6,.08,1.15,s*1.95,0,0,0x2456a6,.3);});
+  sph(g,.3,0,-.75,.4,0xffd23f);
+  return g;
+}
+function makeLandingPad(){
+  const g=new THREE.Group();
+  const pad=cyl(g,3.4,3.7,.35,0,.18,0,0x3c4652,36);
+  pad.receiveShadow=true;
+  const label=new THREE.Mesh(new THREE.CircleGeometry(2.5,36),
+    new THREE.MeshStandardMaterial({map:textTexture('অবতরণ','#173042','#ffd23f'),roughness:.8}));
+  label.rotation.x=-Math.PI/2;label.position.y=.38;g.add(label);
+  for(let i=0;i<8;i++){
+    const a=i/8*Math.PI*2;
+    const bulb=sph(g,.17,Math.cos(a)*3.35,.45,Math.sin(a)*3.35,0xffd23f);
+    bulb.material=new THREE.MeshBasicMaterial({color:0xffd23f});
+  }
+  return g;
+}
 const FACTORIES={rickshaw:makeRickshaw,cng:makeCng,car:makeCar,bus:()=>makeBusTruck('bus'),
   truck:()=>makeBusTruck('truck'),billboard:makeBillboard,drone:makeDrone,bird:makeBird,
   fuel:makeFuel,tea:makeTea,suitcase:makeSuitcase,file:makeFile,egg:makeEgg,
-  scissors:makeScissors,ballot:makeBallot,question:makeQuestion};
+  scissors:makeScissors,ballot:makeBallot,question:makeQuestion,
+  moonTicket:makeMoonTicket,moonRock:makeMoonRock,moonFlag:makeMoonFlag,
+  satellite:makeSatellite,landingPad:makeLandingPad};
 
 /* ---------- particles & floaters ---------- */
 const particles=[];
@@ -475,24 +561,34 @@ const keys={}; let pointer=null;
 function reset(){
   player={x:0,y:6.4,vx:0,vy:0,loss:0,hits:0,anger:0,fuel:100,health:100,
           speed:46,maxSpeed:46,invuln:0,fallVy:0,loot:0,weight:0,internet:100,
-          blackout:0,nextBlackout:16,curfew:0,nextCurfew:24};
+          blackout:0,nextBlackout:16,curfew:0,nextCurfew:24,
+          tickets:0,spaceMode:0,ascent:0,moonFlags:0};
   entities.forEach(e=>scene.remove(e.obj)); entities=[];
   for(let i=0;i<12;i++)spawnEntity(rand(-190,-35));
   heli.rotation.set(0,0,0);
+  scene.background.setHex(0x87c7e8);scene.fog.color.setHex(0xa8d4ec);
+  scene.fog.near=70;scene.fog.far=265;sun.intensity=1.55;sun.color.setHex(0xfff2cf);
+  stars.material.opacity=0;moonGround.visible=false;earth.visible=false;
+  movers.forEach(m=>m.obj.visible=true);clouds.forEach(c=>c.visible=true);
+  train.visible=true;metroBeam.visible=true;$('blackout').style.opacity=0;
   updateHud();
 }
 function spawnEntity(z=-185){
   const roll=Math.random(); let type='car';
+  if(player.spaceMode===2){
+    type=roll<.34?'moonRock':roll<.58?'moonFlag':roll<.72?'satellite':roll<.84?'landingPad':roll<.93?'egg':'fuel';
+  }else
   if(roll<.13)type='rickshaw'; else if(roll<.24)type='cng'; else if(roll<.38)type='car';
   else if(roll<.47)type='billboard'; else if(roll<.54)type=choice(['bus','truck']);
   else if(roll<.62)type=choice(['drone','question']); else if(roll<.72)type='suitcase';
-  else if(roll<.80)type='file'; else if(roll<.86)type='egg'; else if(roll<.91)type='ballot';
-  else if(roll<.96)type='fuel'; else type=choice(['tea','scissors']);
+  else if(roll<.80)type='file'; else if(roll<.85)type='egg'; else if(roll<.90)type='moonTicket';
+  else if(roll<.94)type='ballot'; else if(roll<.98)type='fuel'; else type=choice(['tea','scissors']);
   const obj=FACTORIES[type]();
   const lane=choice([-6.8,-3.4,0,3.4,6.8])+rand(-.5,.5);
   let y=0;
   if(type==='drone'||type==='bird')y=rand(10.6,12.4);
-  else if(['fuel','suitcase','file','egg','scissors','ballot','question'].includes(type))y=rand(3.4,9.4);
+  else if(['fuel','suitcase','file','egg','scissors','ballot','question','moonTicket','moonFlag'].includes(type))y=rand(3.4,9.4);
+  else if(type==='satellite')y=rand(9.8,12.4);
   else if(type==='tea')y=3.1;
   obj.position.set(lane,y,z);
   if(['rickshaw','cng','car','bus','truck'].includes(type))
@@ -508,7 +604,9 @@ function updateHud(){
   $('internetBar').style.width=clamp(player.internet,0,100)+'%';
   $('healthBar').style.width=clamp(player.health,0,100)+'%';
   $('altitude').textContent=player.y<4.4?'নিচু — ধাক্কার এলাকা':player.y>9.3?'উঁচু — ড্রোন সাবধান':'মাঝারি উচ্চতা';
-  $('combo').textContent=player.weight>=5?'🧳 হেলিকপ্টার ভারী! গতি কমছে':'🧳 মালামাল: '+bn(player.loot)+'টি';
+  $('combo').textContent=player.spaceMode===2?'🌕 চাঁদে পতাকা: '+bn(player.moonFlags)+'টি — অবতরণ প্যাডে নামুন!'
+    :player.weight>=5?'🧳 হেলিকপ্টার ভারী! গতি কমছে'
+    :'🧳 মালামাল: '+bn(player.loot)+'টি • 🌕 টিকিট: '+bn(player.tickets)+'/৩';
 }
 
 function checkCollision(e){
@@ -519,11 +617,28 @@ function checkCollision(e){
   else if(['bus','truck'].includes(e.type))hit=y<6.0;
   else if(e.type==='billboard')hit=y>3.4&&y<10.6;
   else if(['drone','bird'].includes(e.type))hit=Math.abs(y-e.y)<2.1;
-  else if(['fuel','suitcase','file','egg','scissors','ballot','question'].includes(e.type))hit=Math.abs(y-e.y)<2.4;
+  else if(['fuel','suitcase','file','egg','scissors','ballot','question','moonTicket','moonFlag','satellite'].includes(e.type))hit=Math.abs(y-e.y)<2.4;
+  else if(e.type==='moonRock')hit=y<4.2;
+  else if(e.type==='landingPad')hit=y<4.4;
   else if(e.type==='tea')hit=y<5.2;
   if(!hit)return;
   e.hit=true;
   const at=new THREE.Vector3(player.x,player.y,0);
+  if(e.type==='landingPad'){endGame('moon');return;}
+  if(e.type==='moonTicket'||e.type==='moonFlag'){
+    e.dead=true;e.vy=7;
+    if(e.type==='moonTicket'){
+      player.tickets++;
+      addFloater(at,'🌕 চাঁদের টিকিট '+bn(player.tickets)+'/৩','#b57d00');
+      tone(880,.2,'sine',.1,440);burst(at,0xffd23f,24,7);
+      if(player.tickets>=3)startAscent(); else speech('চাঁদেও মেগা প্রকল্প হবে!');
+    }else{
+      player.moonFlags++;player.loss+=50000;
+      addFloater(at,'🚩 চাঁদে পতাকা +৳৫০,০০০','#087f3f');
+      speech('চাঁদেও উন্নয়নের জোয়ার!');tone(784,.22,'triangle',.1,392);burst(at,0x35d07f,24,7);
+    }
+    return;
+  }
   if(e.type==='suitcase'||e.type==='file'||e.type==='egg'||e.type==='scissors'){
     e.dead=true;e.vy=7;
     if(e.type==='suitcase'){player.loot++;player.weight=Math.min(8,player.weight+1);player.loss+=25000;
@@ -551,7 +666,7 @@ function checkCollision(e){
     addFloater(at,'চা-পয়সায় রাগ কমল','#8a4b00');tone(523,.18,'triangle',.09,180);burst(at,0xffb020,18,6);return;
   }
   if(player.invuln>0)return;
-  const values={rickshaw:6000,cng:9000,car:18000,billboard:30000,drone:12000,bird:4000,bus:50000,truck:65000,ballot:99000};
+  const values={rickshaw:6000,cng:9000,car:18000,billboard:30000,drone:12000,bird:4000,bus:50000,truck:65000,ballot:99000,moonRock:20000,satellite:45000};
   const wrongSide=player.x<-3.4;
   const gain=(values[e.type]||5000)*(wrongSide?2:1);
   player.loss+=gain;player.hits++;
@@ -566,17 +681,37 @@ function checkCollision(e){
     player.health-=7;player.anger+=5;player.invuln=.7;
   }else{
     player.health-=e.type==='billboard'?10:6;
-    player.anger+=e.type==='billboard'?13:e.type==='drone'?20:e.type==='ballot'?18:9;
+    player.anger+=player.spaceMode===2?0:e.type==='billboard'?13:e.type==='drone'?20:e.type==='ballot'?18:9;
     if(e.type==='drone')toast('📺 সরাসরি সম্প্রচার হচ্ছে!');
     if(e.type==='ballot')speech('খেলা হবে!');
     player.invuln=.55;
   }
 }
 
+function startAscent(){
+  if(player.spaceMode!==0)return;
+  player.spaceMode=1;player.ascent=6;player.invuln=8;
+  entities.forEach(e=>scene.remove(e.obj));entities=[];
+  toast('🚀 তিন টিকিট পূর্ণ! হেলিকপ্টার মহাকাশে উঠছে!');
+  speech('চাঁদেও মেগা প্রকল্প হবে!');
+  tone(220,1.4,'sawtooth',.07,660);
+}
+function enterMoon(){
+  player.spaceMode=2;player.y=8.5;player.vy=0;player.anger=0;player.internet=100;
+  scene.background.setHex(0x050914);scene.fog.color.setHex(0x0a1020);
+  scene.fog.near=45;scene.fog.far=240;sun.intensity=1.05;sun.color.setHex(0xdfeaff);
+  stars.material.opacity=1;moonGround.visible=true;earth.visible=true;
+  movers.forEach(m=>m.obj.visible=false);clouds.forEach(c=>c.visible=false);
+  train.visible=false;metroBeam.visible=false;$('blackout').style.opacity=0;
+  for(let i=0;i<10;i++)spawnEntity(rand(-170,-35));
+  toast('🌕 চাঁদে পৌঁছেছেন! পতাকা তুলুন, অবতরণ প্যাডে নামুন');
+  speech('চাঁদেও উন্নয়নের জোয়ার!');
+}
 function update(dt){
   time+=dt;
   const playing=state==='playing';
   let worldSpeed=playing?14+player.speed*.30:(state==='menu'?11:4);
+  if(playing&&player.spaceMode===1)worldSpeed=58;
   if(playing&&player.curfew>0)worldSpeed*=.45;
   roadTex.offset.y+=worldSpeed*dt/8.25;
 
@@ -609,23 +744,31 @@ function update(dt){
       player.vx+=(tx-player.x)*dt*7.5;
       player.vy+=(ty-player.y)*dt*6.5;
     }
-    player.vx*=Math.pow(.012,dt);player.vy*=Math.pow(.012,dt);
+    player.vx*=Math.pow(.012,dt);
+    player.vy*=Math.pow(player.spaceMode===2?.06:.012,dt);
     player.x=clamp(player.x+player.vx*dt,-8.2,8.2);
-    player.y=clamp(player.y+player.vy*dt,2.2,13.2);
+    if(player.spaceMode===1){
+      player.ascent-=dt;player.y+=dt*4.6;player.speed=Math.min(160,player.speed+dt*22);
+      scene.background.lerp(new THREE.Color(0x050914),dt*.55);
+      scene.fog.color.lerp(new THREE.Color(0x0a1020),dt*.55);
+      stars.material.opacity=Math.min(1,stars.material.opacity+dt*.35);
+      if(Math.random()<.7)burst(new THREE.Vector3(player.x,player.y-2,2),0xffb020,4,4);
+      if(player.ascent<=0)enterMoon();
+    }else player.y=clamp(player.y+player.vy*dt,2.2,13.2);
     player.speed=Math.min(128-player.weight*4.5,player.speed+dt*1.2);
     player.maxSpeed=Math.max(player.maxSpeed,player.speed);
-    player.fuel-=dt*(1.5+player.speed/95);
+    player.fuel-=dt*(1.5+player.speed/95)*(player.spaceMode===2?.45:1);
     player.anger=clamp(player.anger+(player.curfew>0?dt*2.4:-dt*1.1),0,100);
     player.invuln=Math.max(0,player.invuln-dt);
     speechTimer-=dt;
     if(speechTimer<=0){speech(choice(DIALOGUES));speechTimer=rand(6,10);}
     player.nextBlackout-=dt;player.nextCurfew-=dt;
-    if(player.nextBlackout<=0&&player.blackout<=0){player.blackout=3;player.nextBlackout=rand(16,24);
+    if(player.spaceMode===0&&player.nextBlackout<=0&&player.blackout<=0){player.blackout=3;player.nextBlackout=rand(16,24);
       toast('🌐 ইন্টারনেট বন্ধ!');speech('ইন্টারনেট বন্ধ করে দাও!');}
     if(player.blackout>0){player.blackout-=dt;player.internet=0;}
     else player.internet=Math.min(100,player.internet+dt*45);
     $('blackout').style.opacity=player.blackout>0?.84:0;
-    if(player.nextCurfew<=0&&player.curfew<=0){player.curfew=4;player.nextCurfew=rand(22,30);
+    if(player.spaceMode===0&&player.nextCurfew<=0&&player.curfew<=0){player.curfew=4;player.nextCurfew=rand(22,30);
       toast('🚧 কারফিউ! যানবাহন থেমেছে, জনতা থামেনি');}
     if(player.curfew>0)player.curfew-=dt;
     shake=Math.max(0,shake-dt*2.6);
@@ -656,7 +799,7 @@ function update(dt){
       e.obj.position.y=e.y+Math.sin(e.wob*.8)*.5;
       (e.obj.userData.wings||[]).forEach((w,i)=>w.rotation.z=(i?1:-1)*Math.sin(e.wob*2.2)*.65);
     }
-    if(['fuel','tea','suitcase','file','egg','scissors','ballot','question'].includes(e.type)){
+    if(['fuel','tea','suitcase','file','egg','scissors','ballot','question','moonTicket','moonFlag','satellite'].includes(e.type)){
       e.obj.rotation.y+=dt*2.4;
       e.obj.position.y=e.y+Math.sin(e.wob)*.35;
       if(e.obj.userData.ring)e.obj.userData.ring.rotation.z+=dt*3;
@@ -682,7 +825,7 @@ function update(dt){
   }
 
   // helicopter pose
-  const bob=Math.sin(time*6.5)*.14;
+  const bob=Math.sin(time*(player.spaceMode===2?3.2:6.5))*(player.spaceMode===2?.34:.14);
   heli.position.set(player.x,player.y+bob,0);
   if(state!=='over'){
     heli.rotation.z+=((-clamp(player.vx*.045,-.55,.55))-heli.rotation.z)*Math.min(1,dt*7);
@@ -749,11 +892,13 @@ function endGame(reason){
   $('headline').textContent={
     fuel:'জ্বালানি শেষ, হেলিকপ্টার মাঠে নামল!',
     crash:'হেলিকপ্টার গেল, প্রশ্ন রয়ে গেল!',
-    crowd:'স্যুটকেসসহ অন্তর্ধান, কমিটি গঠিত!'}[reason];
+    crowd:'স্যুটকেসসহ অন্তর্ধান, কমিটি গঠিত!',
+    moon:'চাঁদে অবতরণ! সেখানেও মেগা প্রকল্পের ঘোষণা!'}[reason];
   $('report').textContent={
     fuel:'প্রত্যক্ষদর্শীরা জানান, চালক জাতীয় ক্ষতি বাড়াতে এত ব্যস্ত ছিলেন যে জ্বালানির মিটার দেখার সময় পাননি।',
     crash:'ঢাকার আকাশে দীর্ঘ তাণ্ডবের পর হেলিকপ্টারটি ক্ষতিগ্রস্ত হয়ে জরুরি অবতরণ করে। চালক পায়ে হেঁটে ঘটনাস্থল ত্যাগ করেন।',
-    crowd:'নিচে জড়ো হওয়া জনতা এতটাই ক্ষুব্ধ হয় যে চালক আকাশপথেই এলাকা ছাড়তে বাধ্য হন।'}[reason];
+    crowd:'নিচে জড়ো হওয়া জনতা এতটাই ক্ষুব্ধ হয় যে চালক আকাশপথেই এলাকা ছাড়তে বাধ্য হন।',
+    moon:'হেলিকপ্টার সফলভাবে চাঁদে নেমেছে। সেখানে '+bn(player.moonFlags)+'টি পতাকা তোলা হয়েছে এবং প্রথম মেগা প্রকল্পের ফিতা কাটার প্রস্তুতি চলছে। তদন্ত কমিটি পৃথিবী থেকে রওনা দিয়েছে।'}[reason];
   $('finalLoss').textContent='৳'+bn(player.loss);
   $('finalHits').textContent=bn(player.hits)+'টি ধাক্কা, '+bn(player.loot)+'টি মালামাল';
   $('finalSpeed').textContent=bn(player.maxSpeed)+' কিমি/ঘণ্টা';
@@ -770,7 +915,7 @@ $('restartBtn').onclick=start;
 $('hornBtn').onclick=e=>{e.stopPropagation();horn();};
 $('cameraBtn').onclick=e=>{e.stopPropagation();cycleCamera();};
 $('shareBtn').onclick=async()=>{
-  const text=`🚁 শেষ ফ্লাইটে আমি ${bn(player.loot)}টি মালামাল নিয়ে প্রকল্পের খরচ ৳${bn(player.loss)} বাড়িয়েছি! হেলিকপ্টার গেল, প্রশ্ন রয়ে গেল!`;
+  const text=player.spaceMode===2?`🌕 শেষ ফ্লাইটে হেলিকপ্টার চালিয়ে চাঁদে নেমেছি! পতাকা ${bn(player.moonFlags)}টি, প্রকল্পের খরচ ৳${bn(player.loss)}!`:`🚁 শেষ ফ্লাইটে আমি ${bn(player.loot)}টি মালামাল নিয়ে প্রকল্পের খরচ ৳${bn(player.loss)} বাড়িয়েছি! হেলিকপ্টার গেল, প্রশ্ন রয়ে গেল!`;
   try{await navigator.clipboard.writeText(text);toast('ফলাফল কপি হয়েছে!');}
   catch(e){prompt('ফলাফলটি কপি করুন:',text);}
 };
@@ -796,6 +941,8 @@ addEventListener('resize',()=>{
 });
 
 reset();
+if(typeof location!=='undefined'&&location.search.includes('debug'))
+  window.__sheshFlight={player:()=>player,startAscent,enterMoon,spawnEntity};
 $('loading').style.display='none';
 let last=performance.now();
 function loop(now){
